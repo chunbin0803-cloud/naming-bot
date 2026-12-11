@@ -1,0 +1,3 @@
+tag=v1.0.0
+title=命名 Bot v1.0.0
+exe=naming-bot-setup-1.0.0.exe

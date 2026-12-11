@@ -1,0 +1,25 @@
+name: 发布安装档
+on:
+  push:
+    paths: ['release/release.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 合并安装档并建立 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG=$(sed -n 's/^tag=//p' release/release.txt)
+          TITLE=$(sed -n 's/^title=//p' release/release.txt)
+          EXE=$(sed -n 's/^exe=//p' release/release.txt)
+          cat release/$EXE.part* > "$EXE"
+          sha=$(openssl dgst -sha512 -binary "$EXE" | base64 -w0)
+          grep -q "$sha" release/latest.yml || { echo "安装档合并后 sha512 对不上 latest.yml"; exit 1; }
+          gh release delete "$TAG" -y --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" "$EXE" "release/$EXE.blockmap" release/latest.yml --title "$TITLE" --notes-file release/notes.md
